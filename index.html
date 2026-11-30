@@ -85,6 +85,7 @@
     <button data-c="perrow" id="perRowBtn">Por fila: 9</button>
     <button data-c="style" id="styleBtn">Tipo: Mezcladas</button>
     <button data-c="people" id="peopleBtn">👥 Con personas</button>
+    <button data-c="vests" id="vestBtn">🦺 Con chalecos</button>
   </div>
   <div id="tablePanel" class="panel">
     <button data-t="add">+ Agregar mesa</button>
@@ -408,7 +409,13 @@ const CHAIR_W=(()=>{const g=new THREE.Group();const wf=std({color:0xe2e1dc,rough
   for(const [y,z] of [[.03,.24],[.03,-.27],[.44,.2]]){const br=new THREE.Mesh(new THREE.BoxGeometry(.41,.016,.016),wf);br.position.set(0,y,z);g.add(br);}
   return g;})();
 // ---------- Personas (sentadas y presentador) ----------
-let peopleOn=true;
+let peopleOn=true,vestsOn=true;
+const VEST={m:std({color:0x4a0a1a,roughness:.85}),trim:std({color:0xd9d9d9,roughness:.3,metalness:.3}),geo:new THREE.CylinderGeometry(.188,.168,.44,14,1,true),
+  txt:(()=>{const c=mkCanvas(256,96),g=c.getContext('2d');g.clearRect(0,0,256,96);g.fillStyle='#ffffff';g.font='bold 58px Arial';g.textAlign='center';g.fillText('MORENA',128,66);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false});})()};
+function addVest(torso){const v=new THREE.Mesh(VEST.geo,VEST.m);v.material.side=THREE.DoubleSide;v.position.y=-.01;v.userData.vest=true;torso.add(v);
+  for(const y of [-.08,.0]){const tr=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.018,14,1,true),VEST.trim);tr.position.y=y;tr.userData.vest=true;torso.add(tr);}
+  const t=new THREE.Mesh(new THREE.PlaneGeometry(.27,.1),VEST.txt);t.position.set(0,.1,-.195);t.rotation.y=Math.PI;t.userData.vest=true;torso.add(t);}
+function setVestVis(root){root.traverse(o=>{if(o.userData.vest)o.visible=vestsOn;});}
 const PG={torso:new THREE.CylinderGeometry(.17,.15,.5,12),hips:new THREE.BoxGeometry(.32,.14,.24),thigh:new THREE.BoxGeometry(.13,.13,.42),shin:new THREE.BoxGeometry(.11,.44,.11),shoe:new THREE.BoxGeometry(.11,.07,.25),
   arm:new THREE.CylinderGeometry(.045,.04,.3,8),fore:new THREE.CylinderGeometry(.04,.035,.28,8),hand:new THREE.SphereGeometry(.045,8,6),neck:new THREE.CylinderGeometry(.05,.05,.08,8),head:new THREE.SphereGeometry(.105,16,12),
   hair:new THREE.SphereGeometry(.112,16,10,0,Math.PI*2,0,Math.PI*.55),hairLong:new THREE.CylinderGeometry(.11,.12,.22,14,1,true),legS:new THREE.CylinderGeometry(.065,.055,.82,10)};
@@ -419,7 +426,7 @@ function seatedPerson(i){const r=rng(500+i*37);const pick=a=>a[Math.floor(r()*a.
   const g=new THREE.Group();const lean=-.05-r()*.08;
   lim(g,PG.hips,pa,0,.53,-.04);
   for(const sx of [-1,1]){lim(g,PG.thigh,pa,sx*.09,.53,.15);lim(g,PG.shin,pa,sx*.09,.28,.34);lim(g,PG.shoe,shoe,sx*.09,.035,.41);}
-  const t=lim(g,PG.torso,sh,0,.84,-.08,lean);t.scale.z=.68;t.castShadow=true;
+  const t=lim(g,PG.torso,sh,0,.84,-.08,lean);t.scale.z=.68;t.castShadow=true;addVest(t);
   for(const sx of [-1,1]){lim(g,PG.arm,sh,sx*.2,.88,-.06,0,sx*.08);lim(g,PG.fore,sk,sx*.17,.68,.08,1.25,0);lim(g,PG.hand,sk,sx*.15,.63,.22);}
   lim(g,PG.neck,sk,0,1.12,-.09);const hd=lim(g,PG.head,sk,0,1.24,-.08);hd.scale.set(.92,1.08,1);hd.castShadow=true;
   const hr=lim(g,PG.hair,ha,0,1.26,-.1,-.25);
@@ -427,7 +434,7 @@ function seatedPerson(i){const r=rng(500+i*37);const pick=a=>a[Math.floor(r()*a.
   return g;}
 function standingPerson(){const g=new THREE.Group();const sk=std({color:0xb9805a,roughness:.7}),sh=std({color:0x7a1f2b,roughness:.8}),pa=std({color:0x1d1d1f,roughness:.85}),ha=std({color:0x1a1410,roughness:.6}),shoe=std({color:0x111111});
   for(const sx of [-1,1]){const l=lim(g,PG.legS,pa,sx*.09,.45,0);l.castShadow=true;lim(g,PG.shoe,shoe,sx*.09,.035,.05);}
-  lim(g,PG.hips,pa,0,.88,0);const t=lim(g,PG.torso,sh,0,1.18,0);t.scale.z=.68;t.castShadow=true;
+  lim(g,PG.hips,pa,0,.88,0);const t=lim(g,PG.torso,sh,0,1.18,0);t.scale.z=.68;t.castShadow=true;addVest(t);
   // brazo izquierdo abajo, derecho señalando la tele
   const la=new THREE.Group();g.add(la);lim(la,PG.arm,sh,-.21,1.2,0,0,.1);lim(la,PG.fore,sk,-.23,.94,.02,0,.05);lim(la,PG.hand,sk,-.24,.78,.03);
   const ra=new THREE.Group();ra.position.set(.2,1.36,0);g.add(ra);g.userData.ra=ra;g.userData.la=la;
@@ -1057,6 +1064,7 @@ document.querySelectorAll('#chairPanel button').forEach(b=>b.onclick=()=>{
   else if(c==='-row')nChairs=Math.max(0,(rowsFor(nChairs)-1)*cols);
   else if(c==='+5')nChairs=Math.min(MAXC,nChairs+5);else if(c==='-5')nChairs=Math.max(0,nChairs-5);
   else if(c==='perrow'){const rws=Math.max(1,rowsFor(nChairs));perRow=PER_ROW_OPTS[(PER_ROW_OPTS.indexOf(perRow)+1)%PER_ROW_OPTS.length];nChairs=Math.min(MAXC,rws*perRow);document.getElementById('perRowBtn').textContent='Por fila: '+perRow;layoutChairs();updateInfo();toast(`🪑 ${perRow} sillas por fila`);return;}
+  else if(c==='vests'){vestsOn=!vestsOn;PEOPLE_T.forEach(setVestVis);setVestVis(presenter);document.getElementById('vestBtn').textContent=vestsOn?'🦺 Con chalecos':'🦺 Sin chalecos';layoutChairs();toast(vestsOn?'Con chalecos':'Sin chalecos');return;}
   else if(c==='people'){peopleOn=!peopleOn;document.getElementById('peopleBtn').textContent=peopleOn?'👥 Con personas':'👥 Sin personas';layoutChairs();toast(peopleOn?'Con personas':'Sin personas');return;}
   else if(c==='style'){const k=['mix','lifetime','blanca'];chairStyle=k[(k.indexOf(chairStyle)+1)%3];document.getElementById('styleBtn').textContent='Tipo: '+STYLE_NAMES[chairStyle];layoutChairs();toast('🪑 Sillas: '+STYLE_NAMES[chairStyle]);return;}
   layoutChairs();updateInfo();toast(nChairs?`🪑 ${nChairs} sillas`:'Sin sillas');});
