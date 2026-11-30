@@ -429,22 +429,25 @@ function standingPerson(){const g=new THREE.Group();const sk=std({color:0xb9805a
   for(const sx of [-1,1]){const l=lim(g,PG.legS,pa,sx*.09,.45,0);l.castShadow=true;lim(g,PG.shoe,shoe,sx*.09,.035,.05);}
   lim(g,PG.hips,pa,0,.88,0);const t=lim(g,PG.torso,sh,0,1.18,0);t.scale.z=.68;t.castShadow=true;
   // brazo izquierdo abajo, derecho señalando la tele
-  lim(g,PG.arm,sh,-.21,1.2,0,0,.1);lim(g,PG.fore,sk,-.23,.94,.02,0,.05);lim(g,PG.hand,sk,-.24,.78,.03);
-  const ra=new THREE.Group();ra.position.set(.2,1.36,0);ra.rotation.z=1.25;ra.rotation.y=.3;g.add(ra);
+  const la=new THREE.Group();g.add(la);lim(la,PG.arm,sh,-.21,1.2,0,0,.1);lim(la,PG.fore,sk,-.23,.94,.02,0,.05);lim(la,PG.hand,sk,-.24,.78,.03);
+  const ra=new THREE.Group();ra.position.set(.2,1.36,0);g.add(ra);g.userData.ra=ra;g.userData.la=la;
   lim(ra,PG.arm,sh,0,-.15,0);lim(ra,PG.fore,sk,0,-.42,0);lim(ra,PG.hand,sk,0,-.58,0);
   lim(g,PG.neck,sk,0,1.47,0);const hd=lim(g,PG.head,sk,0,1.59,0);hd.scale.set(.92,1.08,1);hd.castShadow=true;lim(g,PG.hair,ha,0,1.61,-.02,-.2);lim(g,PG.hairLong,ha,0,1.5,-.04);
   return g;}
 const PEOPLE_T=[];for(let i=0;i<12;i++)PEOPLE_T.push(seatedPerson(i));
 const presenter=standingPerson();scene.add(presenter);
-function placePerson(m){presenter.position.set(m.x,0,m.z);presenter.rotation.y=m.a;
-  const S=[Math.cos(state.a),-Math.sin(state.a)];const side=((m.x-state.x)*S[0]+(m.z-state.z)*S[1])>=0?1:-1;presenter.scale.x=side>0?1:-1;}
+function placePerson(m){presenter.position.set(m.x,0,m.z);presenter.rotation.y=m.a;presenter.scale.x=1;presenter.updateMatrixWorld(true);
+  const loc=presenter.worldToLocal(new THREE.Vector3(state.x,1.42,state.z));const side=loc.x>=0?1:-1;
+  const ra=presenter.userData.ra,la=presenter.userData.la;ra.position.set(.2*side,1.36,0);la.scale.x=side;
+  const d=loc.clone().sub(ra.position);d.y=Math.max(-.2,Math.min(.6,d.y/Math.max(.5,Math.hypot(d.x,d.z))))*Math.hypot(d.x,d.z);
+  ra.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),d.normalize());}
 function placePresenter(){presenter.visible=peopleOn;const pm=(typeof presMov!=='undefined')?presMov:null;
   if(pm&&pm.custom){placePerson(pm);return;}
   const F=[Math.sin(state.a),Math.cos(state.a)],S=[Math.cos(state.a),-Math.sin(state.a)];
   let side=1;const at=(sd)=>[state.x+S[0]*1.25*sd+F[0]*.55,state.z+S[1]*1.25*sd+F[1]*.55];
   let [px,pz]=at(1);if(!structOK(px,pz)||blockedStatic(px,pz)){side=-1;[px,pz]=at(-1);}
   const a=state.a+side*.4;
-  if(pm){pm.x=px;pm.z=pz;pm.a=a;placePerson(pm);}else{presenter.position.set(px,0,pz);presenter.rotation.y=a;presenter.scale.x=side>0?1:-1;}}
+  if(pm){pm.x=px;pm.z=pz;pm.a=a;placePerson(pm);}else{placePerson({x:px,z:pz,a});}}
 let chairStyle='mix';const STYLE_NAMES={mix:'Mezcladas',lifetime:'Negras (Lifetime)',blanca:'Blancas de metal'};
 function makeChair(white){return (white?CHAIR_W:CHAIR_T).clone();}
 
